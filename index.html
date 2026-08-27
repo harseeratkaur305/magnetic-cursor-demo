@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magnetic Button & Liquid Cursor</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      cursor: none; /* Hide standard system cursor */
+    }
+
+    body {
+      background-color: #0f172a;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    /* Custom Cursor Elements */
+    .cursor-dot {
+      width: 8px;
+      height: 8px;
+      background-color: #6366f1;
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      transform: translate(-50%, -50%);
+    }
+
+    .cursor-outline {
+      width: 40px;
+      height: 40px;
+      border: 2px solid rgba(99, 102, 241, 0.5);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 998;
+      transform: translate(-50%, -50%);
+      transition: width 0.2s, height 0.2s, background-color 0.2s;
+    }
+
+    /* Hover state for custom cursor */
+    body.hovering .cursor-outline {
+      width: 65px;
+      height: 65px;
+      background-color: rgba(99, 102, 241, 0.15);
+      border-color: #818cf8;
+    }
+
+    /* Magnetic Button Styling */
+    .magnetic-btn {
+      position: relative;
+      padding: 20px 40px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #ffffff;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 50px;
+      outline: none;
+      transition: border-color 0.3s ease;
+      will-change: transform;
+    }
+
+    .magnetic-btn span {
+      display: inline-block;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .magnetic-btn:hover {
+      border-color: #6366f1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor-dot"></div>
+  <div class="cursor-outline"></div>
+
+  <button class="magnetic-btn">
+    <span>Hover Me</span>
+  </button>
+
+  <script>
+    const dot = document.querySelector('.cursor-dot');
+    const outline = document.querySelector('.cursor-outline');
+    const btn = document.querySelector('.magnetic-btn');
+    const btnText = btn.querySelector('span');
+
+    // Target positions (mouse actual position)
+    let mouseX = 0;
+    let mouseY = 0;
+
+    // Current positions for smooth interpolation (LERP)
+    let outlineX = 0;
+    let outlineY = 0;
+
+    // Magnetic button offset coordinates
+    let btnX = 0;
+    let btnY = 0;
+    let targetBtnX = 0;
+    let targetBtnY = 0;
+
+    // Track mouse position continuously
+    window.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+
+      // Instantly position the small center dot
+      dot.style.left = `${mouseX}px`;
+      dot.style.top = `${mouseY}px`;
+
+      // Check distance between cursor and magnetic button center
+      const rect = btn.getBoundingClientRect();
+      const btnCenterX = rect.left + rect.width / 2;
+      const btnCenterY = rect.top + rect.height / 2;
+
+      const dist = Math.hypot(mouseX - btnCenterX, mouseY - btnCenterY);
+      const pullRadius = 100; // Trigger distance in pixels
+
+      if (dist < pullRadius) {
+        // Calculate pull strength relative to cursor proximity
+        const pullStrength = 0.35;
+        targetBtnX = (mouseX - btnCenterX) * pullStrength;
+        targetBtnY = (mouseY - btnCenterY) * pullStrength;
+        document.body.classList.add('hovering');
+      } else {
+        targetBtnX = 0;
+        targetBtnY = 0;
+        document.body.classList.remove('hovering');
+      }
+    });
+
+    // Linear Interpolation Helper Function
+    function lerp(start, end, factor) {
+      return start + (end - start) * factor;
+    }
+
+    // Main 60FPS animation loop
+    function render() {
+      // 1. Smoothly glide cursor outline towards mouse position
+      outlineX = lerp(outlineX, mouseX, 0.15);
+      outlineY = lerp(outlineY, mouseY, 0.15);
+      outline.style.left = `${outlineX}px`;
+      outline.style.top = `${outlineY}px`;
+
+      // 2. Smoothly pull button towards target offset position
+      btnX = lerp(btnX, targetBtnX, 0.1);
+      btnY = lerp(btnY, targetBtnY, 0.1);
+      btn.style.transform = `translate(${btnX}px, ${btnY}px)`;
+
+      // 3. Move button text slightly faster for parallax depth
+      btnText.style.transform = `translate(${btnX * 0.4}px, ${btnY * 0.4}px)`;
+
+      requestAnimationFrame(render);
+    }
+
+    render();
+  </script>
+</body>
+</html>
